@@ -1,0 +1,65 @@
+<div class="animate-fade-in">
+  <!-- Header with day navigation -->
+  <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-xs font-semibold tracking-wide text-navy-600 uppercase">{{ relativeLabel() ?? 'Journal' }}</p>
+      <h1 class="page-title mt-1">{{ date() | isoDate: 'full' }}</h1>
+    </div>
+
+    <nav class="flex items-center gap-2" aria-label="Choose day">
+      <div class="flex items-center rounded-lg border border-slate-300 bg-white shadow-xs">
+        <a
+          [routerLink]="['/journal', previousDay()]"
+          class="rounded-l-lg p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+          aria-label="Previous day"
+          title="Previous day"
+        >
+          <svg [lucideIcon]="icons.chevronLeft" class="size-4"></svg>
+        </a>
+        <span class="relative border-x border-slate-200">
+          <button
+            type="button"
+            class="flex items-center gap-2 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            (click)="openPicker()"
+          >
+            <svg [lucideIcon]="icons.calendarDays" class="size-4 text-slate-400"></svg>
+            {{ date() | isoDate: 'medium' }}
+          </button>
+          <input
+            #picker
+            type="date"
+            class="pointer-events-none absolute inset-0 opacity-0"
+            tabindex="-1"
+            aria-label="Pick a date"
+            [value]="date()"
+            [max]="today()"
+            (change)="goTo($any($event.target).value)"
+          />
+        </span>
+        @if (isFuture() || date() === today()) {
+          <span class="p-2 text-slate-300" aria-hidden="true"><svg [lucideIcon]="icons.chevronRight" class="size-4"></svg></span>
+        } @else {
+          <a
+            [routerLink]="['/journal', nextDay()]"
+            class="rounded-r-lg p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+            aria-label="Next day"
+            title="Next day"
+          >
+            <svg [lucideIcon]="icons.chevronRight" class="size-4"></svg>
+          </a>
+        }
+      </div>
+      @if (date() !== today()) {
+        <a [routerLink]="['/journal', today()]" class="btn btn-secondary">Today</a>
+      }
+    </nav>
+  </header>
+
+  <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
+    <app-entry-editor [date]="date()" />
+    <div class="space-y-6">
+      <app-day-expenses [date]="date()" />
+      <app-expense-summary [date]="date()" />
+    </div>
+  </div>
+</div>

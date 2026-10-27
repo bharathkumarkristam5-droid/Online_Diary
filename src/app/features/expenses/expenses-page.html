@@ -1,0 +1,247 @@
+<div class="animate-fade-in">
+  <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="page-title">Expenses</h1>
+      <p class="page-subtitle">Monthly overview, trends and the full ledger.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <nav class="flex items-center rounded-lg border border-slate-300 bg-white shadow-xs" aria-label="Choose month">
+        <button type="button" class="rounded-l-lg p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-900" aria-label="Previous month" (click)="changeMonth(-1)">
+          <svg [lucideIcon]="icons.chevronLeft" class="size-4"></svg>
+        </button>
+        <span class="min-w-36 border-x border-slate-200 px-3 py-2 text-center text-sm font-medium text-slate-700" aria-live="polite">{{ monthLabel() }}</span>
+        <button type="button" class="rounded-r-lg p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-900" aria-label="Next month" (click)="changeMonth(1)">
+          <svg [lucideIcon]="icons.chevronRight" class="size-4"></svg>
+        </button>
+      </nav>
+      @if (!isCurrentMonth()) {
+        <button type="button" class="btn btn-secondary" (click)="goToCurrentMonth()">This month</button>
+      }
+      <button type="button" class="btn btn-primary" (click)="editor.set({ mode: 'add' })">
+        <svg [lucideIcon]="icons.plus" class="size-4"></svg> Add expense
+      </button>
+    </div>
+  </header>
+
+  @if (monthExpenses.error()) {
+    <div class="card mb-6 p-5 text-sm">
+      <p class="font-medium text-slate-900">We couldn't load expenses for {{ monthLabel() }}.</p>
+      <p class="mt-1 text-slate-500">{{ monthExpenses.error()?.message }}</p>
+      <button type="button" class="btn btn-secondary mt-4" (click)="monthExpenses.reload()">Try again</button>
+    </div>
+  }
+
+  <!-- KPI row -->
+  <section class="grid grid-cols-2 gap-4 lg:grid-cols-4" aria-label="Key figures">
+    <div class="card p-5">
+      <p class="text-xs font-medium text-slate-500">Total spent</p>
+      @if (loaded()) {
+        <p class="mt-2 truncate text-2xl font-semibold tracking-tight text-slate-900">{{ total() | money }}</p>
+        @if (delta(); as d) {
+          <p class="mt-1.5 inline-flex items-center gap-1 text-xs font-medium" [class]="d.change > 0 ? 'text-red-700' : 'text-emerald-700'">
+            @if (d.change > 0) {
+              <svg [lucideIcon]="icons.trendingUp" class="size-3.5"></svg>
+            } @else {
+              <svg [lucideIcon]="icons.trendingDown" class="size-3.5"></svg>
+            }
+            {{ d.change > 0 ? '+' : '' }}{{ d.change.toFixed(0) }}% vs {{ d.label }}
+          </p>
+        } @else {
+          <p class="mt-1.5 text-xs text-slate-400">No spending last month to compare</p>
+        }
+      } @else {
+        <div class="skeleton mt-3 h-7 w-28"></div>
+      }
+    </div>
+    <div class="card p-5">
+      <p class="text-xs font-medium text-slate-500">Daily average</p>
+      @if (loaded()) {
+        <p class="mt-2 truncate text-2xl font-semibold tracking-tight text-slate-900">{{ dailyAverage() | money }}</p>
+        <p class="mt-1.5 text-xs text-slate-400">{{ isCurrentMonth() ? 'Per day so far this month' : 'Per day' }}</p>
+      } @else {
+        <div class="skeleton mt-3 h-7 w-24"></div>
+      }
+    </div>
+    <div class="card p-5">
+      <p class="text-xs font-medium text-slate-500">Transactions</p>
+      @if (loaded()) {
+        <p class="mt-2 text-2xl font-semibold tracking-tight text-slate-900">{{ rows().length }}</p>
+        <p class="mt-1.5 text-xs text-slate-400">Logged in {{ monthLabel() }}</p>
+      } @else {
+        <div class="skeleton mt-3 h-7 w-12"></div>
+      }
+    </div>
+    <div class="card p-5">
+      <p class="text-xs font-medium text-slate-500">Top category</p>
+      @if (loaded()) {
+        @if (topCategory(); as top) {
+          <p class="mt-2 flex items-center gap-2 truncate text-lg font-semibold tracking-tight text-slate-900">
+            <svg [lucideIcon]="top.icon" class="size-5 shrink-0 text-slate-500"></svg>{{ top.label }}
+          </p>
+          <p class="mt-1.5 text-xs text-slate-400">{{ top.total | money }} · {{ (top.total / total() * 100).toFixed(0) }}% of spend</p>
+        } @else {
+          <p class="mt-2 text-lg font-semibold text-slate-300">-</p>
+        }
+      } @else {
+        <div class="skeleton mt-3 h-7 w-28"></div>
+      }
+    </div>
+  </section>
+
+  <!-- Daily trend -->
+  <section class="card mt-6" aria-labelledby="trend-heading">
+    <div class="card-header">
+      <div>
+        <h2 id="trend-heading" class="card-title">Spending per day</h2>
+        <p class="mt-0.5 text-xs text-slate-500">Select a day to open its journal page.</p>
+      </div>
+    </div>
+    <div class="px-5 pt-8 pb-4">
+      <app-daily-spend-chart
+        [days]="daily()"
+        [highlight]="isCurrentMonth() ? today : null"
+        [ariaLabel]="'Spending per day in ' + monthLabel()"
+        (daySelected)="openDay($event)"
+      />
+    </div>
+  </section>
+
+  <!-- Breakdowns -->
+  <div class="mt-6 grid gap-6 lg:grid-cols-2">
+    <section class="card" aria-labelledby="by-category-heading">
+      <div class="card-header"><h2 id="by-category-heading" class="card-title">By category</h2></div>
+      <div class="p-5">
+        <app-breakdown-bars [rows]="categoryRows()" ariaLabel="Spending by category" [emptyText]="'No expenses in ' + monthLabel() + '.'" />
+      </div>
+    </section>
+    <section class="card" aria-labelledby="by-method-heading">
+      <div class="card-header"><h2 id="by-method-heading" class="card-title">By payment method</h2></div>
+      <div class="p-5">
+        <app-breakdown-bars [rows]="paymentRows()" ariaLabel="Spending by payment method" [emptyText]="'No expenses in ' + monthLabel() + '.'" />
+      </div>
+    </section>
+  </div>
+
+  <!-- Ledger -->
+  <section class="card mt-6" aria-labelledby="ledger-heading">
+    <div class="card-header flex-wrap">
+      <h2 id="ledger-heading" class="card-title">Ledger</h2>
+      <button type="button" class="btn btn-secondary btn-sm" [disabled]="filtered().length === 0" (click)="exportCsv()">
+        <svg [lucideIcon]="icons.download" class="size-3.5"></svg> Export CSV
+      </button>
+    </div>
+
+    <div class="grid gap-3 border-b border-slate-100 p-4 sm:grid-cols-[minmax(0,1fr)_12rem_12rem_auto]">
+      <div class="relative">
+        <svg [lucideIcon]="icons.search" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"></svg>
+        <input
+          type="search"
+          class="input pl-9"
+          placeholder="Search notes…"
+          aria-label="Search expense notes"
+          [value]="filterText()"
+          (input)="filterText.set($any($event.target).value)"
+        />
+      </div>
+      <select class="select" aria-label="Filter by category" [value]="filterCategory()" (change)="filterCategory.set($any($event.target).value)">
+        <option value="">All categories</option>
+        @for (c of categories; track c.value) {
+          <option [value]="c.value">{{ c.label }}</option>
+        }
+      </select>
+      <select class="select" aria-label="Filter by payment method" [value]="filterMethod()" (change)="filterMethod.set($any($event.target).value)">
+        <option value="">All payment methods</option>
+        @for (m of paymentMethods; track m.value) {
+          <option [value]="m.value">{{ m.label }}</option>
+        }
+      </select>
+      @if (hasFilters()) {
+        <button type="button" class="btn btn-ghost" (click)="clearFilters()">Clear</button>
+      }
+    </div>
+
+    @if (!loaded()) {
+      <div class="space-y-2 p-5" aria-busy="true">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="skeleton h-10"></div>
+        }
+      </div>
+    } @else if (filtered().length === 0) {
+      <div class="flex flex-col items-center px-6 py-12 text-center">
+        <span class="grid size-10 place-items-center rounded-full bg-slate-100 text-slate-400">
+          <svg [lucideIcon]="icons.receipt" class="size-5"></svg>
+        </span>
+        <p class="mt-3 text-sm font-medium text-slate-700">{{ hasFilters() ? 'No expenses match these filters' : 'No expenses in ' + monthLabel() }}</p>
+        @if (!hasFilters()) {
+          <button type="button" class="btn btn-secondary mt-4" (click)="editor.set({ mode: 'add' })">
+            <svg [lucideIcon]="icons.plus" class="size-4"></svg> Add expense
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[640px] text-sm">
+          <thead>
+            <tr class="border-b border-slate-100 text-left text-xs font-medium text-slate-500">
+              <th scope="col" class="px-5 py-2.5 font-medium">Date</th>
+              <th scope="col" class="px-3 py-2.5 font-medium">Category</th>
+              <th scope="col" class="px-3 py-2.5 font-medium">Notes</th>
+              <th scope="col" class="px-3 py-2.5 font-medium">Payment</th>
+              <th scope="col" class="px-3 py-2.5 text-right font-medium">Amount</th>
+              <th scope="col" class="w-24 px-5 py-2.5"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            @for (expense of filtered(); track expense.id) {
+              @let category = categoryOf(expense.category);
+              <tr class="group hover:bg-slate-50/70">
+                <td class="px-5 py-3 whitespace-nowrap text-slate-600">
+                  <button type="button" class="hover:text-navy-800 hover:underline" (click)="openDay(expense.expense_date)">
+                    {{ expense.expense_date | isoDate: 'medium' }}
+                  </button>
+                </td>
+                <td class="px-3 py-3">
+                  <span class="inline-flex items-center gap-2 font-medium text-slate-800">
+                    <svg [lucideIcon]="category.icon" class="size-4 text-slate-400"></svg>{{ category.label }}
+                  </span>
+                </td>
+                <td class="max-w-64 truncate px-3 py-3 text-slate-600">{{ expense.notes || '-' }}</td>
+                <td class="px-3 py-3 whitespace-nowrap text-slate-600">{{ paymentMethodOf(expense.payment_method).label }}</td>
+                <td class="num px-3 py-3 text-right font-semibold whitespace-nowrap text-slate-900">{{ expense.amount | money }}</td>
+                <td class="px-5 py-3">
+                  <div class="flex justify-end opacity-100 transition sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+                    <button type="button" class="btn-icon p-1.5" [attr.aria-label]="'Edit expense from ' + (expense.expense_date | isoDate)" (click)="editor.set({ mode: 'edit', expense })">
+                      <svg [lucideIcon]="icons.pencil" class="size-3.5"></svg>
+                    </button>
+                    <button type="button" class="btn-icon p-1.5 hover:bg-red-50 hover:text-red-600" [attr.aria-label]="'Delete expense from ' + (expense.expense_date | isoDate)" (click)="remove(expense)">
+                      <svg [lucideIcon]="icons.trash" class="size-3.5"></svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr class="border-t border-slate-200 bg-slate-50/60">
+              <td colspan="4" class="px-5 py-3 text-xs font-medium text-slate-500">
+                {{ filtered().length }} {{ filtered().length === 1 ? 'expense' : 'expenses' }}{{ hasFilters() ? ' (filtered)' : '' }}
+              </td>
+              <td class="num px-3 py-3 text-right font-semibold text-slate-900">{{ filteredTotal() | money }}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    }
+  </section>
+</div>
+
+<app-modal [open]="!!editor()" [title]="editorTitle()" (closed)="editor.set(null)">
+  @if (editor(); as state) {
+    @if (state.mode === 'edit') {
+      <app-expense-form [expense]="state.expense" [showDate]="true" (saved)="editor.set(null)" (cancelled)="editor.set(null)" />
+    } @else {
+      <app-expense-form [date]="newExpenseDate()" [showDate]="true" (saved)="editor.set(null)" />
+    }
+  }
+</app-modal>

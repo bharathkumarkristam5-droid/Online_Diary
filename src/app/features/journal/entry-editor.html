@@ -1,0 +1,119 @@
+<section class="card overflow-hidden" aria-labelledby="entry-heading">
+  <h2 id="entry-heading" class="sr-only">Journal entry</h2>
+
+  @if (entry.isLoading() && !entry.hasValue()) {
+    <div class="space-y-5 p-6" aria-busy="true" aria-label="Loading entry">
+      <div class="skeleton h-8 w-2/3"></div>
+      <div class="flex gap-2">
+        @for (i of [1, 2, 3, 4, 5]; track i) {
+          <div class="skeleton h-8 w-20"></div>
+        }
+      </div>
+      <div class="skeleton h-72 w-full"></div>
+    </div>
+  } @else if (entry.error()) {
+    <div class="p-6 text-sm">
+      <p class="font-medium text-slate-900">We couldn't load this entry.</p>
+      <p class="mt-1 text-slate-500">{{ entry.error()?.message }}</p>
+      <button type="button" class="btn btn-secondary mt-4" (click)="entry.reload()">Try again</button>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="space-y-5 p-5 sm:p-6">
+        <!-- Title -->
+        <input
+          class="w-full border-0 bg-transparent p-0 text-xl font-semibold tracking-tight text-slate-900 placeholder:text-slate-300 focus:ring-0 focus:outline-none sm:text-2xl"
+          formControlName="title"
+          maxlength="200"
+          placeholder="Give this day a title…"
+          aria-label="Entry title"
+        />
+
+        <!-- Mood -->
+        <div>
+          <p class="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase" id="mood-label">Mood</p>
+          <div class="flex flex-wrap gap-2" role="group" aria-labelledby="mood-label">
+            @for (mood of moods; track mood.value) {
+              @let selected = draft().mood === mood.value;
+              <button
+                type="button"
+                class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition"
+                [class]="selected ? 'border-navy-900 bg-navy-50 text-navy-950 ring-1 ring-navy-900' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'"
+                [attr.aria-pressed]="selected"
+                (click)="toggleMood(mood.value)"
+              >
+                <svg [lucideIcon]="mood.icon" [class]="'size-4 ' + mood.tone"></svg>
+                {{ mood.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Tags -->
+        <div>
+          <p class="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase" id="tags-label">Tags</p>
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-labelledby="tags-label">
+            @for (tag of tagOptions(); track tag) {
+              <button type="button" class="chip" [attr.aria-pressed]="isTagSelected(tag)" (click)="toggleTag(tag)">
+                {{ tag }}
+                @if (isTagSelected(tag)) {
+                  <svg [lucideIcon]="icons.x" class="size-3 opacity-70"></svg>
+                }
+              </button>
+            }
+            <span class="inline-flex items-center rounded-full border border-dashed border-slate-300 bg-white pr-1 pl-2.5 focus-within:border-navy-400">
+              <input
+                class="w-24 border-0 bg-transparent p-0 py-1 text-xs text-slate-700 placeholder:text-slate-400 focus:ring-0 focus:outline-none"
+                placeholder="Add tag"
+                aria-label="Add a custom tag"
+                [attr.maxlength]="maxTagLength"
+                [value]="newTag()"
+                (input)="newTag.set($any($event.target).value)"
+                (keydown.enter)="addTag($event)"
+              />
+              <button type="button" class="rounded-full p-0.5 text-slate-400 hover:text-slate-700" aria-label="Add tag" (click)="addTag()">
+                <svg [lucideIcon]="icons.plus" class="size-3.5"></svg>
+              </button>
+            </span>
+          </div>
+        </div>
+
+        <!-- Body -->
+        <app-markdown-editor inputId="entry-content" formControlName="content" />
+      </div>
+
+      <!-- Footer -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/60 px-5 py-3 sm:px-6">
+        <p class="flex items-center gap-2 text-xs text-slate-500" aria-live="polite">
+          @if (saving()) {
+            <svg [lucideIcon]="icons.loaderCircle" class="size-3.5 animate-spin"></svg> Saving…
+          } @else if (dirty()) {
+            <span class="size-2 rounded-full bg-amber-500" aria-hidden="true"></span> Unsaved changes
+          } @else if (saved()) {
+            <span class="size-2 rounded-full bg-emerald-500" aria-hidden="true"></span> Saved {{ savedAtLabel() }}
+          } @else {
+            <span class="size-2 rounded-full bg-slate-300" aria-hidden="true"></span> No entry for this day yet
+          }
+        </p>
+        <div class="flex items-center gap-2">
+          @if (saved()) {
+            <button type="button" class="btn btn-ghost btn-sm text-red-600 hover:bg-red-50 hover:text-red-700" (click)="remove()">
+              <svg [lucideIcon]="icons.trash" class="size-3.5"></svg> Delete
+            </button>
+          }
+          @if (dirty() && !saving()) {
+            <button type="button" class="btn btn-secondary btn-sm" (click)="discard()">Discard</button>
+          }
+          <button
+            type="submit"
+            class="btn btn-primary btn-sm"
+            title="Save (Ctrl+S)"
+            [disabled]="saving() || !dirty() || (isEmpty() && !saved())"
+          >
+            <svg [lucideIcon]="icons.save" class="size-3.5"></svg> Save entry
+          </button>
+        </div>
+      </div>
+    </form>
+  }
+</section>

@@ -1,0 +1,121 @@
+<div class="mx-auto max-w-3xl animate-fade-in">
+  <header class="mb-6">
+    <h1 class="page-title">Settings</h1>
+    <p class="page-subtitle">Manage your profile, preferences and account security.</p>
+  </header>
+
+  <div class="space-y-6">
+    <!-- Profile & preferences -->
+    <section class="card" aria-labelledby="profile-heading">
+      <div class="card-header">
+        <div>
+          <h2 id="profile-heading" class="card-title">Profile & preferences</h2>
+          <p class="mt-0.5 text-xs text-slate-500">Stored securely with your account.</p>
+        </div>
+      </div>
+      <form class="space-y-5 p-5" [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label class="label" for="fullName">Full name</label>
+            <input id="fullName" class="input" formControlName="fullName" autocomplete="name"
+                   [attr.aria-invalid]="showError(profileForm.controls.fullName) || null" />
+            @if (showError(profileForm.controls.fullName)) {
+              <p class="field-error">Enter your name.</p>
+            }
+          </div>
+          <div>
+            <label class="label" for="email">Email</label>
+            <input id="email" class="input" [value]="email()" disabled />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="label" for="currency">Currency</label>
+            <select id="currency" class="select sm:max-w-xs" formControlName="currency" aria-describedby="currency-hint">
+              @for (option of currencyOptions(); track option.code) {
+                <option [value]="option.code">{{ option.code }} · {{ option.name }}</option>
+              }
+            </select>
+            <p id="currency-hint" class="field-hint">Used to display amounts. Existing amounts are not converted.</p>
+          </div>
+        </div>
+        <div class="flex justify-end">
+          <button type="submit" class="btn btn-primary" [disabled]="savingProfile() || profileForm.pristine">
+            @if (savingProfile()) {
+              <svg [lucideIcon]="icons.loaderCircle" class="size-4 animate-spin"></svg>
+            }
+            Save changes
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Password -->
+    <section class="card" aria-labelledby="password-heading">
+      <div class="card-header">
+        <div>
+          <h2 id="password-heading" class="card-title">Change password</h2>
+          <p class="mt-0.5 text-xs text-slate-500">At least 8 characters, with a letter and a number.</p>
+        </div>
+      </div>
+      <form class="space-y-5 p-5" [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label class="label" for="new-password">New password</label>
+            <app-password-field inputId="new-password" formControlName="password" autocomplete="new-password"
+                                [invalid]="showError(passwordForm.controls.password)" />
+            @if (showError(passwordForm.controls.password)) {
+              <p class="field-error">{{ passwordForm.controls.password.errors?.['weakPassword'] ?? 'Choose a password.' }}</p>
+            }
+          </div>
+          <div>
+            <label class="label" for="confirm-password">Confirm new password</label>
+            <app-password-field inputId="confirm-password" formControlName="confirm" autocomplete="new-password"
+                                [invalid]="showError(passwordForm.controls.confirm)" />
+            @if (showError(passwordForm.controls.confirm)) {
+              <p class="field-error">Passwords do not match.</p>
+            }
+          </div>
+        </div>
+        <div class="flex justify-end">
+          <button type="submit" class="btn btn-primary" [disabled]="savingPassword()">
+            @if (savingPassword()) {
+              <svg [lucideIcon]="icons.loaderCircle" class="size-4 animate-spin"></svg>
+            }
+            Update password
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Data & session -->
+    <section class="card" aria-labelledby="data-heading">
+      <div class="card-header">
+        <h2 id="data-heading" class="card-title">Your data</h2>
+      </div>
+      <div class="divide-y divide-slate-100">
+        <div class="flex flex-wrap items-center justify-between gap-4 p-5">
+          <div>
+            <p class="text-sm font-medium text-slate-900">Export everything</p>
+            <p class="mt-0.5 text-xs text-slate-500">Download all journal entries and expenses as a JSON file.</p>
+          </div>
+          <button type="button" class="btn btn-secondary" [disabled]="exporting()" (click)="exportData()">
+            @if (exporting()) {
+              <svg [lucideIcon]="icons.loaderCircle" class="size-4 animate-spin"></svg>
+            } @else {
+              <svg [lucideIcon]="icons.download" class="size-4"></svg>
+            }
+            Export data
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-4 p-5">
+          <div>
+            <p class="text-sm font-medium text-slate-900">Sign out</p>
+            <p class="mt-0.5 text-xs text-slate-500">End your session on this device.</p>
+          </div>
+          <button type="button" class="btn btn-secondary" (click)="signOut()">
+            <svg [lucideIcon]="icons.logOut" class="size-4"></svg> Sign out
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
