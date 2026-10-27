@@ -15,6 +15,8 @@ A private, single-user-per-account web app for daily journaling and expense trac
 | Backend | Supabase: PostgreSQL, auto-generated REST API, Auth, Row Level Security |
 | Hosting | Any static host: Vercel, Netlify or Render (all have free tiers) |
 
+**Documentation:** [Architecture & framework guide](docs/ARCHITECTURE.md) · [Next steps & go-live checklist](docs/NEXT_STEPS.md)
+
 ---
 
 ## 1. Architecture
